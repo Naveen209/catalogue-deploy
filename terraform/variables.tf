@@ -8,6 +8,7 @@ variable "common_tags"{
     default = {
         terraform = true
         component = "catalogue"
+        env = "devcd"
     }
 }
 
@@ -23,5 +24,5 @@ variable "ssh_user" {
   
 # }
 variable "app_version" {
-  default = "100.100.1"
+  default = "1.0.0"
 }

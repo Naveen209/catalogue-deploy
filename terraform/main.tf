@@ -44,7 +44,7 @@ resource "null_resource" "cluster" {
 
 resource "aws_route53_record" "catalogue" {
   zone_id = var.zone_id
-  name    = "catalogue"
+  name    = "${var.common_tags.component}-${var.common_tags.env}"
   type    = "A"
   ttl     = 300
   records = [module.catalogue_instance.private_ip]
