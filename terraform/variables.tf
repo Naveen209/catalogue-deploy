@@ -8,7 +8,7 @@ variable "common_tags"{
     default = {
         terraform = true
         component = "catalogue"
-        env = "devcd"
+        env = "dev"
     }
 }
 
