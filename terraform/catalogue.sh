@@ -1,4 +1,5 @@
 #!/bin/bash
+export PATH=$PATH:/usr/local/bin
 APP_VERSION="$1"
 echo "app version: $APP_VERSION"
 yum install python3.11-devel python3.11-pip git -y
