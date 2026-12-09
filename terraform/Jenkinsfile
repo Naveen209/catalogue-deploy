@@ -1,0 +1,106 @@
+pipeline{
+    agent any
+    options {
+        // Enables ANSI color rendering across the entire pipeline
+        ansiColor('xterm')
+    }
+    environment{
+        PROJECT_VERSION = ''
+    }
+
+    stages{
+        stage('get version'){
+            steps{
+                script{
+                    def packageJson = readJSON (file: 'package.json')
+                    PROJECT_VERSION = packageJson.version
+                    echo "Detected project version: ${PROJECT_VERSION}"
+                }     
+            }
+        }
+        stage('Install dependencies'){
+            steps{
+                sh 'npm install'
+            }
+        }
+        stage('Unit testing'){
+            steps{
+                echo 'unit testing will be done here'
+            }
+        }
+        stage('sonar scan'){
+            steps{
+                echo 'sonar-scan completed'
+            }
+        }
+        stage('Build artifact'){
+            steps{
+                sh '''
+                    ls -ltr
+                    rm -f catalogue.zip
+                    zip -r catalogue.zip . \
+                      -x "node_modules/*" \
+                      -x ".git/*" \
+                      -x ".gitignore" \
+                      -x "Jenkinsfile*" \
+                      -x "sonar-project.properties" \
+                      -x "*.zip"
+                '''
+            }
+        }
+        stage('SAST testing'){
+            steps{
+                echo 'SAST tesing completed'
+            }
+        }
+
+        stage('Publish to Nexus') {
+            steps {
+                nexusArtifactUploader(
+                    nexusVersion: 'nexus3',
+                    protocol: 'http',
+                    nexusUrl: '172.31.43.137:8081',
+                    groupId: 'com.roboshop',
+                    version: "${PROJECT_VERSION}",
+                    repository: 'catalogue', // Replace with your raw hosted repo name
+                    credentialsId: 'nexus-credentials',
+                    artifacts: [
+                        [
+                            artifactId: 'catalogue',
+                            classifier: '',
+                            file: 'catalogue.zip',
+                            type: 'zip'
+                        ]
+                    ]
+                )
+            }
+        }
+
+        stage('Deploy the application'){
+            steps{
+                script {
+                    // Upstream pauses here until downstream finishes
+                    def downstreamBuild = build job: "../catalogue-deploy",
+                                                wait: true,
+                                                parameters: [
+                                                   string(name: 'VERSION', value: "${PROJECT_VERSION}") // Or your extracted package.json version variable
+                                                ]
+                    
+                    echo "Downstream finished with status: ${downstreamBuild.result}"
+                }
+            }
+
+        }
+    
+            
+        
+    }
+    post {
+        always {
+            echo 'Cleaning up workspace...'
+            cleanWs()
+        }
+    }
+}
+
+

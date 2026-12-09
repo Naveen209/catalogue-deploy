@@ -5,13 +5,39 @@ module "catalogue_instance" {
     instance_type = "t3.micro"
     subnet_id = local.private_subnet_id
     vpc_security_group_ids = [data.aws_ssm_parameter.catalogue_sg.value]
-    user_data = file("catalogue.sh")
+    # user_data = file("catalogue.sh")
     tags = merge(
     {
         Name = "${var.project_name}-catalogue-${var.Environment}"
     },var.common_tags
   )
   
+}
+# Execute remote commands using built-in terraform_data
+resource "terraform_data" "remote_execution" {
+  # Accepts any data type (maps, lists, strings)
+  triggers_replace = {
+    instance_id = module.catalogue_instance.id
+  }
+
+  connection {
+    type        = "ssh"
+    user        = "ec2-user" # Use "ubuntu" for Ubuntu, "ec2-user" for Amazon Linux / CentOS
+    private_key = file("C:/Users/navee/Downloads/DevOps_AWS.pem")
+    host        = module.catalogue_instance.private_ip
+  }
+
+  provisioner "file" {
+    source      = "catalogue.sh" # Local file path
+    destination = "/tmp/catalogue.sh"           # Remote path (use /tmp so the SSH user has write access)
+  }
+
+  provisioner "remote-exec" {
+    inline = [
+      "sudo chmod +x /tmp/catalogue.sh",
+      "sudo sh /tmp/catalogue.sh"
+    ]
+  }
 }
 
 
@@ -22,3 +48,4 @@ resource "aws_route53_record" "catalogue" {
   ttl     = 300
   records = [module.catalogue_instance.private_ip]
 }
+
