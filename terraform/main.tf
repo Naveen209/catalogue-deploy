@@ -73,18 +73,18 @@ resource "aws_ami_from_instance" "catalogue_ami" {
   depends_on = [aws_ec2_instance_state.stop_catalogue]
 }
 
-# 3. Terminate the temporary build instance after the Golden AMI is created
-# resource "null_resource" "terminate_catalogue" {
-#   triggers = {
-#     ami_id = aws_ami_from_instance.catalogue_ami.id
-#   }
+#3. Terminate the temporary build instance after the Golden AMI is created
+resource "null_resource" "terminate_catalogue" {
+  triggers = {
+    ami_id = aws_ami_from_instance.catalogue_ami.id
+  }
 
-#   provisioner "local-exec" {
-#     command = "aws ec2 terminate-instances --instance-ids ${module.catalogue_instance.id} --region us-east-1"
-#   }
+  provisioner "local-exec" {
+    command = "aws ec2 terminate-instances --instance-ids ${module.catalogue_instance.id}"
+  }
 
-#   depends_on = [aws_ami_from_instance.catalogue_ami]
-# }
+  depends_on = [aws_ami_from_instance.catalogue_ami]
+}
 
 
 output "catalogue_ami_id" {
