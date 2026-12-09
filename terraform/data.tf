@@ -11,6 +11,12 @@ data "aws_ssm_parameter" "catalogue_sg" {
   name = "/${var.project_name}/${var.Environment}/catalogue_sg"
 }
 
+data "aws_ssm_parameter" "app_lb_listener_arn" {
+ name  = "/${var.project_name}/${var.Environment}/app_lb_listener_arn"
+}
+
+
+
 
 data "aws_ami" "ami" {
   most_recent      = true

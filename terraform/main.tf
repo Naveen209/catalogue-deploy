@@ -95,3 +95,104 @@ output "catalogue_ami_id" {
 output "version" {
   value = var.app_version
 }
+
+resource "aws_lb_target_group" "catalogue" {
+  name     = "${var.project_name}-${var.common_tags.Component}-${var.common_tags.env}"
+  port     = 8080
+  protocol = "HTTP"
+  vpc_id   = data.aws_ssm_parameter.vpc_id.value
+
+  health_check {
+    enabled = true
+    path = "/health"
+    interval = 30
+    healthy_threshold = 2
+    unhealthy_threshold = 2
+    port = 8080
+    protocol = "HTTP"
+    matcher = "200-299"
+    timeout = 5
+  }
+}
+
+
+resource "aws_launch_template" "catalogue" {
+  name = "${var.project_name}-${var.common_tags.component}-${var.common_tags.env}"
+
+  #AMI id should be the one we created now
+  image_id = aws_ami_from_instance.catalogue_ami.id
+
+  instance_initiated_shutdown_behavior = "terminate"
+
+  instance_type = "t3.micro"
+  key_name = "DevOps_AWS" 
+
+  vpc_security_group_ids = [data.aws_ssm_parameter.catalogue_sg.value]
+
+  tag_specifications {
+    resource_type = "instance"
+
+    tags = {
+      Name = "${var.project_name}-${var.common_tags.component}-${var.common_tags.env}"
+    }
+  }
+}
+
+resource "aws_autoscaling_group" "catalogue" {
+  name                      = "${var.project_name}-${var.common_tags.component}-${var.common_tags.env}"
+  max_size                  = 5
+  min_size                  = 2
+  health_check_grace_period = 300
+  health_check_type         = "ELB"
+  desired_capacity          = 2
+    target_group_arns = [aws_lb_target_group.catalogue.arn] 
+  launch_template {
+    id = aws_launch_template.catalogue.id
+    version = "$Latest"
+  }
+  vpc_zone_identifier       = split(",", data.aws_ssm_parameter.private_subnet_ids.value)
+
+  tag {
+    key                 = "Name"
+    value               = "Catalogue"
+    propagate_at_launch = true
+  }
+
+  timeouts {
+    delete = "1m"
+  }
+}
+
+resource "aws_autoscaling_policy" "catalogue" {
+  autoscaling_group_name = aws_autoscaling_group.catalogue.name
+  name                   = "cpu"
+  policy_type            = "TargetTrackingScaling"
+
+  target_tracking_configuration {
+    predefined_metric_specification {
+      predefined_metric_type = "ASGAverageCPUUtilization"
+    }
+
+    target_value = 50.0
+  }
+}
+
+resource "aws_lb_listener_rule" "catalogue" {
+  listener_arn = data.aws_ssm_parameter.app_lb_listener_arn.value
+  priority     = 5
+
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.catalogue.arn
+  }
+
+  condition {
+    host_header {
+      values = ["${var.common_tags.component}.app.${var.zone_name}"]
+    }
+  }
+
+  tags = {
+    Name = "${var.project_name}-${var.common_tags.component}-${var.common_tags.env}"
+  }
+}
