@@ -14,9 +14,9 @@ module "catalogue_instance" {
   
 }
 # Execute remote commands using built-in terraform_data
-resource "terraform_data" "remote_execution" {
+resource "null_resource" "cluster" {
   # Accepts any data type (maps, lists, strings)
-  triggers_replace = {
+  triggers = {
     instance_id = module.catalogue_instance.id
   }
 
