@@ -22,7 +22,7 @@ resource "terraform_data" "remote_execution" {
 
   connection {
     type        = "ssh"
-    user        = "ec2-user" # Use "ubuntu" for Ubuntu, "ec2-user" for Amazon Linux / CentOS
+    user        = var.ssh_user # Use "ubuntu" for Ubuntu, "ec2-user" for Amazon Linux / CentOS
     private_key = file("C:/Users/navee/Downloads/DevOps_AWS.pem")
     host        = module.catalogue_instance.private_ip
   }
@@ -35,7 +35,7 @@ resource "terraform_data" "remote_execution" {
   provisioner "remote-exec" {
     inline = [
       "sudo chmod +x /tmp/catalogue.sh",
-      "sudo sh /tmp/catalogue.sh"
+      "sudo sh /tmp/catalogue.sh ${var.app_version}"
     ]
   }
 }
@@ -49,3 +49,6 @@ resource "aws_route53_record" "catalogue" {
   records = [module.catalogue_instance.private_ip]
 }
 
+output "version" {
+  value = var.app_version
+}

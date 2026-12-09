@@ -14,3 +14,14 @@ variable "common_tags"{
 variable "zone_id" {
   default = "Z037034227WXO956D2R9Q"
 }
+
+variable "ssh_user" {
+  default = "ec2-user"
+}
+
+# variable "ssh_private_key" {
+  
+# }
+variable "app_version" {
+  default = "100.100.1"
+}
