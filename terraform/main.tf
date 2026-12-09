@@ -3,6 +3,7 @@ module "catalogue_instance" {
     ami = data.aws_ami.ami.id
     key_name = "DevOps_AWS"
     instance_type = "t3.micro"
+    create_security_group = false
     subnet_id = local.private_subnet_id
     vpc_security_group_ids = [data.aws_ssm_parameter.catalogue_sg.value]
     # user_data = file("catalogue.sh")
